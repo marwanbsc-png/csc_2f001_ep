@@ -14,27 +14,70 @@ struct treemap_t{
     node_t* left;
     node_t* right;
     node_t(node_t* parent);
+    
     };
 
     node_t* root;
     treemap_t();
 
     node_t* lookup(node_t** pcur, node_t* parent, const K* key, bool create);
-    void set_at(const K key, const V value);
-    V at(const K key);
+    void set_at(const K& key, const V& value);
+    V& at(const K& key);
     void display();
     void display(node_t* cur, std::string prefix);
 
+    V& operator [] (const K& key);
 
     struct iterator_t{
         node_t* cur;
         iterator_t(node_t* root);
         void next();
+        iterator_t& operator ++();
+
+        bool operator != (const iterator_t& it) const {
+            if (this->cur != it.cur){
+                return true;
+            }
+            return false;
+        }
+
+        pair_t& operator *() {
+            return *cur;
+        }
 
     };
 
+    iterator_t end(){
+        return iterator_t {nullptr};
+        }
+
     iterator_t begin();
 };
+
+template <class K, class V>
+V& treemap_t<K, V>::operator [] (const K& key) {
+    node_t** pcur {&root};
+    node_t* parent {nullptr};
+
+    while (*pcur != nullptr and (*pcur)->key != key){
+        if (key < (*pcur)->key ){
+            parent = *pcur;
+            pcur = &((*pcur)->left);
+        }
+        else if (key > (*pcur)->key ) {
+            parent = *pcur;
+            pcur = &((*pcur)->right);
+        }
+    }
+
+    if (*pcur == nullptr){
+        *pcur = new node_t { parent };
+        (*pcur)->key = key;
+    }
+
+    return (*pcur)->value;
+    
+}
 
 
 
@@ -79,13 +122,13 @@ typename treemap_t<K, V>::node_t* treemap_t<K, V>::lookup(node_t** pcur, node_t*
 }
 
 template <class K, class V>
-void treemap_t<K, V>::set_at(const K key, const V value){
+void treemap_t<K, V>::set_at(const K& key, const V& value){
     node_t* node = lookup(&root, nullptr, &key, true);
     node->value = value;
 }
 
 template <class K, class V>
-V treemap_t<K, V>::at(const K key){
+V& treemap_t<K, V>::at(const K& key){
     node_t* node = lookup(&root, nullptr, &key, false);
     if (node){
         return node->value;
@@ -135,6 +178,11 @@ void treemap_t<K, V>::iterator_t::next() {
     }
 }
 
+template <class K, class V>
+typename treemap_t<K, V>::iterator_t& treemap_t<K, V>::iterator_t::operator ++(){
+    next();
+    return *this;
+}
 
 
 template <class K, class V>
@@ -143,5 +191,49 @@ treemap_t<K, V>::iterator_t treemap_t<K, V>::begin(){
 }
 
 
+struct account_t{
+    double balance; 
+    std::string note;
 
+    account_t()
+        :balance{0}, note {""} {}
+    
+    account_t(double balance)
+        :balance {balance}, note {""} {}
+
+};
+
+
+std::ostream& operator << (std::ostream& os, const account_t& account) {
+    os << account.balance <<"$";
+    if (!account.note.empty()){
+        os << " (" << account.note << ")" ;
+     }
+    return os;
+}
+
+struct lanister_t {
+    std::string name; 
+    lanister_t  ()  {}
+    lanister_t (const char* name)
+        : name {name} {}
+    bool operator < (const lanister_t& lanister) const {
+        return this->name < lanister.name;
+
+    }
+
+    bool operator > (const lanister_t& lanister) const {
+        return this->name > lanister.name;
+
+    }
+
+    bool operator == (const lanister_t& lanister) const{
+        return this->name == lanister.name;
+    }
+};
+
+std::ostream& operator << (std::ostream& os, const lanister_t& lanister) {
+        os << lanister.name << " Lanister";
+        return os;
+}
 #endif
